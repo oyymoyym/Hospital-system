@@ -27,17 +27,15 @@ bool IDatabase::initPatientModel()
 
 int IDatabase::addNewPatient()
 {
-    patientTabModel->insertRow(patientTabModel->rowCount(),QModelIndex());
-    QModelIndex curIndex=patientTabModel->index(patientTabModel->rowCount()-1,1);
-
-    int curRecNo = curIndex.row();
-    QSqlRecord curRec = patientTabModel->record(curRecNo); //获取当前记录
-    curRec.setValue("CREATEDTIMESTAMP", QDateTime::currentDateTime().toString("yyyy-MM-dd"));
-    curRec.setValue("ID", QUuid::createUuid().toString(QUuid::WithoutBraces));
-
-    patientTabModel->setRecord(curRecNo,curRec);
-    return curIndex.row();
+    int row = patientTabModel->rowCount();
+    patientTabModel->insertRow(row, QModelIndex());
+    patientTabModel->setData(patientTabModel->index(row, 0),
+                             QUuid::createUuid().toString(QUuid::WithoutBraces));
+    patientTabModel->setData(patientTabModel->index(row, patientTabModel->fieldIndex("CREATEDTIMESTAMP")),
+                             QDateTime::currentDateTime().toString("yyyy-MM-dd"));
+    return row;
 }
+
 
 bool IDatabase::searchPatient(QString filter)
 {
@@ -48,10 +46,17 @@ bool IDatabase::searchPatient(QString filter)
 bool IDatabase::deleteCurrentPatient()
 {
     QModelIndex curIndex = thePatientSelection->currentIndex();
-    patientTabModel->removeRow(curIndex.row());
-    patientTabModel->submitAll();
-    patientTabModel->select();
+    if (!curIndex.isValid())
+        return false;
 
+    patientTabModel->removeRow(curIndex.row());
+    if (!patientTabModel->submitAll()) {
+        qDebug() << "delete patient failed:" << patientTabModel->lastError().text();
+        patientTabModel->revertAll();      // 失败要回滚，别把模型留在待提交状态
+        return false;
+    }
+    patientTabModel->select();
+    return true;
 }
 
 bool IDatabase::submitPatientEdit()

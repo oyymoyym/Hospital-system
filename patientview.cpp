@@ -2,6 +2,8 @@
 #include "ui_patientview.h"
 #include "idatabase.h"
 
+#include <QMessageBox>
+
 PatientView::PatientView(QWidget *parent) :
     QWidget(parent),
     ui(new Ui::PatientView)
@@ -43,7 +45,25 @@ void PatientView::on_btSearch_clicked()
 
 void PatientView::on_btDelete_clicked()
 {
-    IDatabase::getInstance().deleteCurrentPatient();
+    QSqlTableModel *model = IDatabase::getInstance().patientTabModel;
+    QModelIndex curIndex = IDatabase::getInstance().thePatientSelection->currentIndex();
+    if (!curIndex.isValid()) {
+        QMessageBox::information(this, "提示", "请先在列表中选择要删除的患者");
+        return;
+    }
+
+    // 用字段名取值，比写死列号稳（Patient 列序：ID, ID_CARD, NAME, ...）
+    QString name = model->record(curIndex.row()).value("NAME").toString();
+
+    if (QMessageBox::question(this, "确认删除",
+                              QString("确定要删除患者「%1」吗？该操作不可撤销。").arg(name),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    if (IDatabase::getInstance().deleteCurrentPatient())
+        QMessageBox::information(this, "完成", "删除成功");
+    else
+        QMessageBox::critical(this, "删除失败", "删除失败：" + model->lastError().text());
 }
 
 
