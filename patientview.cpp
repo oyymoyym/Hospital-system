@@ -52,7 +52,6 @@ void PatientView::on_btDelete_clicked()
         return;
     }
 
-    // 用字段名取值，比写死列号稳（Patient 列序：ID, ID_CARD, NAME, ...）
     QString name = model->record(curIndex.row()).value("NAME").toString();
 
     if (QMessageBox::question(this, "确认删除",

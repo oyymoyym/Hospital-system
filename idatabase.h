@@ -9,7 +9,6 @@
 #include <QSqlDatabase>
 #include <QDataWidgetMapper>
 
-// Doctor 表中 DEPARTMENT_ID 所在的列序号（0:ID 1:EMPLOYEENO 2:NAME 3:DEPARTMENT_ID）
 #define DOCTOR_DEPT_COLUMN 3
 class IDatabase : public QObject
 {
@@ -34,9 +33,8 @@ private:
 
     void ininDatabase();
 
-    // 生成下一个可用科室编号（D001、D002……）
     QString nextDepartmentId();
-    // 科室增删改后刷新医生列表里的科室名称缓存
+
     void refreshDoctorRelation();
 
 signals:
@@ -52,9 +50,6 @@ public:
     bool submitPatientEdit();
     void revertPatientEdit();
 
-    // ===== 医生管理 =====
-    // Doctor.DEPARTMENT_ID 是指向 Department.ID 的外键，
-    // 所以这里用 QSqlRelationalTableModel，列表里直接显示科室名称
     bool initDoctorModel();
     int addNewDoctor();
     QSqlRelationalTableModel *doctorTabModel = nullptr;

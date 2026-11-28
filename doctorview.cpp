@@ -50,7 +50,8 @@ void DoctorView::on_btSearch_clicked()
     if (!key.isEmpty()) {
         QString safe = key;
         safe.replace("'", "''");     // 单引号转义，避免拼 SQL 出错
-        filter = QString("NAME like '%%1%' or EMPLOYEENO like '%%1%'").arg(safe);
+
+        filter = QString("Doctor.NAME like '%%1%' or Doctor.EMPLOYEENO like '%%1%'").arg(safe);
     }
     if (!IDatabase::getInstance().searchDoctor(filter))
         QMessageBox::warning(this, "提示", "查询失败：" +

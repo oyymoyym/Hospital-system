@@ -24,7 +24,7 @@ private slots:
 private:
     Ui::DoctorEditView *ui;
     QDataWidgetMapper *dataMapper;
-    int currentRow;                       // 当前编辑的是模型里的第几行
+    int currentRow;
 
 signals:
     void goPreviousView();
