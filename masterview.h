@@ -4,6 +4,7 @@
 #include <QWidget>
 #include "loginview.h"
 #include "doctorview.h"
+#include "doctoreditview.h"
 #include "departmentview.h"
 #include "patienteditview.h"
 #include "patientview.h"
@@ -28,6 +29,7 @@ public slots:
     void goDepartmentView();
     void goPatientView();
     void goPatientEditView(int rowNo);
+    void goDoctorEditView(int rowNo);
     void goPreviousView();
 
 private slots:
@@ -47,6 +49,7 @@ private:
     DepartmentView *departmentView;
     LoginView *loginView;
     PatientEditView *patientEditView;
+    DoctorEditView *doctorEditView;
 
 
 

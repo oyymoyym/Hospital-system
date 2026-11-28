@@ -44,6 +44,17 @@ void MasterView::goDoctorView()
     qDebug()<<"goDoctorView";
     doctorView=new DoctorView(this);
     pushWightToStackView(doctorView);
+
+    connect(doctorView,SIGNAL(goDoctorEditView(int)),this,SLOT(goDoctorEditView(int)));
+}
+
+void MasterView::goDoctorEditView(int rowNo)
+{
+    qDebug()<<"goDoctorEditView";
+    doctorEditView=new DoctorEditView(this,rowNo);
+    pushWightToStackView(doctorEditView);
+
+    connect(doctorEditView,SIGNAL(goPreviousView()),this,SLOT(goPreviousView()),Qt::QueuedConnection);
 }
 
 void MasterView::goDepartmentView()
