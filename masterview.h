@@ -6,6 +6,7 @@
 #include "doctorview.h"
 #include "doctoreditview.h"
 #include "departmentview.h"
+#include "departmenteditview.h"
 #include "patienteditview.h"
 #include "patientview.h"
 #include "welcomeview.h"
@@ -27,6 +28,7 @@ public slots:
     void goWelcomeView();
     void goDoctorView();
     void goDepartmentView();
+    void goDepartmentEditView(int rowNo);
     void goPatientView();
     void goPatientEditView(int rowNo);
     void goDoctorEditView(int rowNo);
@@ -50,6 +52,7 @@ private:
     LoginView *loginView;
     PatientEditView *patientEditView;
     DoctorEditView *doctorEditView;
+    DepartmentEditView *departmentEditView;
 
 
 

@@ -182,6 +182,164 @@ QList<QPair<QString, QString> > IDatabase::allDepartments()
     return list;
 }
 
+// ==================== 科室管理 ====================
+
+QString IDatabase::nextDepartmentId()
+{
+    QSqlQuery query(database);
+    for (int i = 1; i < 10000; ++i) {
+        QString id = QString("D%1").arg(i, 3, 10, QChar('0'));   // D001、D002……
+        query.prepare("select count(*) from Department where ID = ?");
+        query.addBindValue(id);
+        if (query.exec() && query.next() && query.value(0).toInt() == 0)
+            return id;
+    }
+    // 极端情况兜底：编号用尽时退回 UUID
+    return QUuid::createUuid().toString(QUuid::WithoutBraces);
+}
+
+void IDatabase::refreshDoctorRelation()
+{
+    if (!doctorTabModel)
+        return;
+
+    // 关系表（Department）是单独一份缓存，科室改名/新增后必须重查一次，
+    // 否则医生列表里还是旧的科室名称
+    if (QSqlTableModel *rel = doctorTabModel->relationModel(DOCTOR_DEPT_COLUMN))
+        rel->select();
+    doctorTabModel->select();
+}
+
+bool IDatabase::initDepartmentModel()
+{
+    if (!departmentTabModel) {
+        departmentTabModel = new QSqlTableModel(this, database);
+        departmentTabModel->setTable("Department");
+        departmentTabModel->setEditStrategy(QSqlTableModel::OnManualSubmit); // 手动提交，点“保存”才写库
+        departmentTabModel->setSort(departmentTabModel->fieldIndex("ID"), Qt::AscendingOrder);
+
+        // 表头中文化：列号对应 Department 表的 ID、NAME
+        departmentTabModel->setHeaderData(0, Qt::Horizontal, "编号");
+        departmentTabModel->setHeaderData(1, Qt::Horizontal, "科室名称");
+    } else {
+        // 复用模型时清掉上次的查询条件
+        departmentTabModel->setFilter(QString());
+    }
+
+    if (!departmentTabModel->select()) {
+        qDebug() << "department select failed:" << departmentTabModel->lastError().text();
+        return false;
+    }
+
+    if (!theDepartmentSelection)
+        theDepartmentSelection = new QItemSelectionModel(departmentTabModel);
+    else
+        theDepartmentSelection->setModel(departmentTabModel);
+
+    return true;
+}
+
+int IDatabase::addNewDepartment()
+{
+    if (!departmentTabModel)
+        return -1;
+
+    int row = departmentTabModel->rowCount();
+    if (!departmentTabModel->insertRow(row)) {
+        qDebug() << "insert department row failed:" << departmentTabModel->lastError().text();
+        return -1;
+    }
+
+    // Department.ID 是 NOT NULL 主键，必须给值，否则 submitAll 会因约束失败
+    departmentTabModel->setData(departmentTabModel->index(row, 0), nextDepartmentId());
+    return row;
+}
+
+bool IDatabase::searchDepartment(QString filter)
+{
+    if (!departmentTabModel)
+        return false;
+
+    departmentTabModel->setFilter(filter);
+    bool ok = departmentTabModel->select();
+    if (!ok)
+        qDebug() << "department search failed:" << departmentTabModel->lastError().text();
+    return ok;
+}
+
+bool IDatabase::deleteCurrentDepartment()
+{
+    if (!departmentTabModel || !theDepartmentSelection)
+        return false;
+
+    QModelIndex curIndex = theDepartmentSelection->currentIndex();
+    if (!curIndex.isValid())
+        return false;
+
+    departmentTabModel->removeRow(curIndex.row());
+    if (!departmentTabModel->submitAll()) {
+        qDebug() << "delete department failed:" << departmentTabModel->lastError().text();
+        departmentTabModel->revertAll();   // 删除失败要回滚，避免模型停在待提交状态
+        return false;
+    }
+    departmentTabModel->select();
+    refreshDoctorRelation();               // 科室少了，医生列表的显示要跟着刷新
+    return true;
+}
+
+bool IDatabase::submitDepartmentEdit()
+{
+    if (!departmentTabModel)
+        return false;
+
+    if (!departmentTabModel->submitAll()) {
+        qDebug() << "submit department failed:" << departmentTabModel->lastError().text();
+        return false;
+    }
+    departmentTabModel->select();          // 提交成功后重新查询，保证列表与库一致
+    refreshDoctorRelation();               // 新科室要出现在医生的科室下拉框里
+    return true;
+}
+
+void IDatabase::revertDepartmentEdit()
+{
+    if (!departmentTabModel)
+        return;
+
+    departmentTabModel->revertAll();       // 连“新增的待提交行”一起撤销
+    departmentTabModel->select();
+}
+
+int IDatabase::doctorCountInDepartment(const QString &deptId)
+{
+    QSqlQuery query(database);
+    query.prepare("select count(*) from Doctor where DEPARTMENT_ID = ?");
+    query.addBindValue(deptId);
+    if (query.exec() && query.next())
+        return query.value(0).toInt();
+    qDebug() << "count doctor failed:" << query.lastError().text();
+    return -1;
+}
+
+bool IDatabase::departmentNameExists(const QString &name, const QString &exceptId)
+{
+    QSqlQuery query(database);
+    if (exceptId.isEmpty()) {
+        // 新增：全表查重。注意不能写成 ID <> ?，空 QString 会绑成 NULL，
+        // 而 ID <> NULL 恒为未知，结果永远是 0 条
+        query.prepare("select count(*) from Department where NAME = ?");
+        query.addBindValue(name);
+    } else {
+        query.prepare("select count(*) from Department where NAME = ? and ID <> ?");
+        query.addBindValue(name);
+        query.addBindValue(exceptId);
+    }
+    if (query.exec() && query.next())
+        return query.value(0).toInt() > 0;
+    qDebug() << "check department name failed:" << query.lastError().text();
+    return false;
+}
+
 QString IDatabase::userLogin(QString userName, QString password)
 {
     QSqlQuery query; //查询出当前记录的所有字段

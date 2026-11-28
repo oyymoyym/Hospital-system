@@ -62,6 +62,17 @@ void MasterView::goDepartmentView()
     qDebug()<<"goDepartmentView";
     departmentView=new DepartmentView(this);
     pushWightToStackView(departmentView);
+
+    connect(departmentView,SIGNAL(goDepartmentEditView(int)),this,SLOT(goDepartmentEditView(int)));
+}
+
+void MasterView::goDepartmentEditView(int rowNo)
+{
+    qDebug()<<"goDepartmentEditView";
+    departmentEditView=new DepartmentEditView(this,rowNo);
+    pushWightToStackView(departmentEditView);
+
+    connect(departmentEditView,SIGNAL(goPreviousView()),this,SLOT(goPreviousView()),Qt::QueuedConnection);
 }
 
 void MasterView::goPatientView()

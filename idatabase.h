@@ -34,6 +34,11 @@ private:
 
     void ininDatabase();
 
+    // 生成下一个可用科室编号（D001、D002……）
+    QString nextDepartmentId();
+    // 科室增删改后刷新医生列表里的科室名称缓存
+    void refreshDoctorRelation();
+
 signals:
 
 
@@ -60,6 +65,20 @@ public:
     void revertDoctorEdit();
     // 供编辑页填充“科室”下拉框：first = Department.ID，second = Department.NAME
     QList<QPair<QString, QString> > allDepartments();
+
+    // ===== 科室管理 =====
+    bool initDepartmentModel();
+    int addNewDepartment();
+    QSqlTableModel *departmentTabModel = nullptr;
+    QItemSelectionModel *theDepartmentSelection = nullptr;
+    bool searchDepartment(QString filter);
+    bool deleteCurrentDepartment();
+    bool submitDepartmentEdit();
+    void revertDepartmentEdit();
+    // 删除科室前的引用检查：该科室下还有多少位医生
+    int doctorCountInDepartment(const QString &deptId);
+    // 科室重名校验，exceptId 用于“修改”时排除自己
+    bool departmentNameExists(const QString &name, const QString &exceptId = QString());
 
 };
 
